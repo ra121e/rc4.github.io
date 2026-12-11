@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RC4 をゼロから: 輪読会スライド</title>
+<meta name="claude:search" content="RC4ストリーム暗号を図で説明する日本語のスライド形式の解説。XORをクリックで1ビットずつ確認し、256要素の内部状態をかき混ぜるKSAと、キーストリームを出すPRGAを1ステップずつ動かせる。輪読会向け、RFC 7465にも触れる。">
+<style>
+:root{--bg:#eef3f7;--ink:#14222f;--mut:#5a6b7a;--card:#fff;--line:#cfdae3;--acc:#0b7a75;--i:#2b6fd6;--j:#d9482b;--t:#c98a0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a24;--ink:#e6eef5;--mut:#93a5b5;--card:#172634;--line:#2b4052;--acc:#3cc5bd;--i:#6aa2ff;--j:#ff8a6b;--t:#f2b84b}}
+:root[data-theme="dark"]{--bg:#0f1a24;--ink:#e6eef5;--mut:#93a5b5;--card:#172634;--line:#2b4052;--acc:#3cc5bd;--i:#6aa2ff;--j:#ff8a6b;--t:#f2b84b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 "Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
+.s{display:none;max-width:860px;margin:0 auto;padding:22px 18px 110px}.s.on{display:block}
+h1{font-size:clamp(72px,22vw,150px);line-height:1;margin:40px 0 10px;font-weight:900;letter-spacing:-.04em;color:var(--acc)}
+h2{font-size:clamp(26px,6vw,38px);margin:0 0 8px;line-height:1.3}
+p{margin:6px 0 12px}.mut{color:var(--mut)}.big{font-size:clamp(20px,4.6vw,28px);font-weight:800;line-height:1.4}
+.mono,.bits i,.g div,.row i,.kb b,.tt b{font-family:ui-monospace,Menlo,Consolas,monospace}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.two{grid-template-columns:1fr}}
+.bits{display:grid;grid-template-columns:84px repeat(8,1fr);gap:4px;align-items:center;margin:6px 0}
+.bits span{font-size:13px;color:var(--mut)}
+.bits i{font-style:normal;text-align:center;font-size:clamp(22px,6vw,34px);font-weight:700;border-radius:8px;padding:6px 0;background:var(--card);border:2px solid var(--line)}
+.bits .k i{background:var(--i);color:#fff;border-color:var(--i)}
+.bits .r i{background:var(--acc);color:var(--bg);border-color:var(--acc);cursor:pointer}
+.bits .r i.q{background:transparent;color:var(--acc);border-style:dashed}
+.bits i.hl{border-color:var(--t);box-shadow:0 0 0 3px var(--t)}
+.tt{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tt b{padding:4px 12px;border-radius:8px;border:2px solid var(--line);font-size:18px}.tt b.on{border-color:var(--t);background:color-mix(in srgb,var(--t) 25%,var(--card))}
+.flow{display:flex;flex-wrap:wrap;gap:8px}.flow div{flex:1 1 140px;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:14px;text-align:center}
+.flow b{display:block;font-size:22px}.flow small{color:var(--mut)}
+button{font:inherit;font-weight:700;background:var(--acc);color:var(--bg);border:0;border-radius:10px;padding:8px 14px;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-height:44px}
+label{display:block;font-size:14px;color:var(--mut);margin-top:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ctl .sec{background:var(--mut)}
+.kg{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.kb{width:calc((100% - 42px)/8);text-align:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 0}
+.kb b{display:block;font-size:24px;color:var(--acc)}.kb small{color:var(--mut);font-size:12px}
+.g{display:grid;grid-template-columns:repeat(16,1fr);gap:1px;margin:4px 0}
+.g div{position:relative;text-align:center;font-size:clamp(8px,1.8vw,11px);line-height:1.2;padding:1px 0;border-radius:3px;background:var(--card);border:1px solid var(--line)}
+.g .v{background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+.g .gi{border:2px solid var(--i);background:color-mix(in srgb,var(--i) 30%,var(--card))}.g .gj{border:2px solid var(--j);background:color-mix(in srgb,var(--j) 30%,var(--card))}.g .gt{border:2px solid var(--t);background:color-mix(in srgb,var(--t) 35%,var(--card))}
+.g div::after{content:attr(data-l);position:absolute;top:-1px;right:1px;font-size:9px;font-weight:900;font-family:system-ui}
+.msg{min-height:2.6em;font-weight:700;font-size:16px;background:var(--card);border-left:5px solid var(--acc);padding:8px 12px;border-radius:6px;word-break:break-all}
+.row{display:flex;gap:4px;align-items:center;margin:3px 0;overflow-x:auto}.row span{min-width:58px;font-size:13px;color:var(--mut)}
+.row i{font-style:normal;min-width:40px;text-align:center;font-size:18px;border:1px solid var(--line);border-radius:6px;background:var(--card)}.row i.on{border:3px solid var(--t)}
+.pill{display:inline-block;font-weight:800;border-radius:99px;padding:2px 12px;color:#fff}.good{background:var(--acc)}.bad{background:var(--j)}
+.hex{word-break:break-all;font-size:18px;color:var(--acc)}ul{padding-left:1.2em;margin:6px 0}li{margin:4px 0}
+.ban{text-align:center;font-size:clamp(22px,5.5vw,32px);font-weight:900;border:3px solid var(--j);color:var(--j);border-radius:14px;padding:20px;margin:14px 0}
+.kr{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.kr>label{flex:0 0 190px}#kbytes{display:flex;flex-wrap:wrap;gap:4px;flex:1}.kc{display:flex;flex-direction:column;align-items:center;min-width:34px;border:2px solid var(--line);border-radius:8px;background:var(--card);line-height:1.2;padding:1px 4px}.kc small{font-size:10px;color:var(--mut)}.kc b{font-family:ui-monospace,Menlo,monospace;font-size:15px}.kc.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 28%,var(--card))}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:16px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+nav span{min-width:70px;text-align:center;color:var(--mut)}
+</style></head><body>
+
+<section class="s on">
+<h1>RC4</h1>
+<p class="big">鍵から「乱数の流れ」を作り、1バイトずつ混ぜて隠す暗号。</p>
+<p class="mut">1987年 Ron Rivest が設計。今は使ってはいけないが、数行で書けて仕組みが分かりやすい。(←→キー / スワイプで移動)</p>
+</section>
+
+<section class="s">
+<h2>ストリーム暗号 ⇔ ブロック暗号</h2>
+<p class="mut">どちらも送る側と受け取る側が同じ鍵(共通鍵)を持つ。違いは混ぜる単位。</p>
+<div class="two">
+<div class="card"><div class="big">ストリーム</div><div class="mono" style="font-size:30px;letter-spacing:5px">▮ ▮ ▮ ▮ ▮ ▮</div><p>1バイトずつ。<b>RC4</b>はこちら。</p></div>
+<div class="card"><div class="big">ブロック</div><div class="mono" style="font-size:30px;letter-spacing:5px">▮▮▮▮ ▮▮▮▮</div><p>16バイトなど固まりごと(AES)。</p></div>
+</div></section>
+
+<section class="s">
+<h2>ジッパーのように XOR で暗号化</h2>
+<p class="mut">平文 'H' (0x48) とキーストリーム (0xE3)。<b>暗号文の ? をクリック</b>、または「ジッパーを引く」。</p>
+<div id="z1"></div>
+</section>
+
+<section class="s">
+<h2>同じキーストリームでもう一度 XOR</h2>
+<p class="mut">暗号文 0xAB に、同じ 0xE3 を XOR。<b>? をクリック</b>すると元に戻る。</p>
+<div id="z2"></div>
+</section>
+
+<section class="s">
+<h2>全体の流れ</h2>
+<div class="flow">
+<div><b>① 鍵</b><small>ランダムな文字列</small></div>
+<div><b>② KSA</b><small>鍵から内部状態 S を作る</small></div>
+<div><b>③ PRGA</b><small>S から 1バイトずつ K を出す</small></div>
+<div><b>④ XOR</b><small>平文 ⊕ K を文字数ぶん繰り返す</small></div>
+</div></section>
+
+<section class="s">
+<h2>① 鍵を作る</h2>
+<p class="mut"><span class="mono">/dev/urandom</span> を <span class="mono">open</span> → <span class="mono">read</span> で16バイト → <span class="mono">unsigned char</span> にキャスト(負の値をインデックスにしないため)→ 文字表の長さで割った余りで文字にする。</p>
+<button id="gen">鍵を作る</button><div class="kg" id="kg"></div>
+<p class="mut">上が乱数(0〜255)、下が <span class="mono">値 % 62</span> で選ばれた文字。</p>
+</section>
+
+<section class="s">
+<h2>② 内部状態 S と KSA</h2>
+<div class="kr"><label>鍵(次の PRGA でも使う)<input id="key" value="Secret"></label><div id="kbytes"></div></div>
+<div id="ksa"></div>
+<p class="mut">青 i / 赤 j。緑がかったマスは処理済み。% 256 は範囲 0〜255 に収めるための余り。</p>
+</section>
+
+<section class="s">
+<h2>③ キーストリームを出す (PRGA)</h2>
+
+<label>平文(英数字、12文字まで)<input id="pt" value="Hello RC4" maxlength="12"></label>
+<div id="prga"></div>
+<p class="mut">青 i / 赤 j / 黄 t。S は KSA の結果から始まる。</p>
+</section>
+
+<section class="s">
+<h2>本物の RC4 で試す</h2>
+<div class="card">
+<label>鍵<input id="rk" value="Secret"></label><label>平文<input id="rp" value="Hello, RC4!"></label>
+<p class="mut" style="margin-bottom:0">暗号文(16進)</p><div class="hex mono" id="rc"></div>
+<p class="mut" style="margin-bottom:0">同じ鍵でもう一度 RC4 にかけると</p><div class="big" id="rd"></div>
+</div></section>
+
+<section class="s">
+<h2>特徴</h2>
+<div class="two">
+<div class="card"><span class="pill good">メリット</span><ul><li>とても速い</li><li>コードが数行で小さい</li><li>1バイトずつ処理、パディング不要</li></ul></div>
+<div class="card"><span class="pill bad">デメリット</span><ul><li>先頭の出力に偏り(2バイト目が 0 になる確率は約 1/128、理想は 1/256)</li><li>同じ鍵の再利用は致命的。C1 ⊕ C2 = P1 ⊕ P2</li><li>改ざんを検出できない</li><li>WEP では鍵の作り方と相まって破られた</li></ul></div>
+</div></section>
+
+<section class="s">
+<h2>もう使えない</h2>
+<div class="ban">RFC 7465 (2015年2月)<br>TLS で RC4 暗号スイートの使用を禁止</div>
+<p class="mut">TLS のクライアントとサーバーは、全バージョンで RC4 をネゴシエートしてはならない。</p>
+</section>
+
+<section class="s">
+<h2>確認して直した点</h2>
+<div class="card"><ul>
+<li><b>RFC 7465 の範囲</b>: 禁止されたのは TLS での RC4。アルゴリズム自体の全面禁止ではないが、新規利用は避ける。</li>
+<li><b>鍵の強さ</b>: 62種×16文字は約95ビットで、生の16バイト(128ビット)より弱い。256 % 62 = 8 なので先頭側の文字が少し出やすい。</li>
+<li><b>鍵長</b>: RC4 は 1〜256 バイト。16バイトは一例。</li>
+<li><b>nonce がない</b>: 同じ鍵で複数メッセージを暗号化しない。</li>
+</ul></div>
+<p class="mut">出典: RFC 7465(IETF)。偏りの攻撃は Mantin &amp; Shamir (FSE 2001)、Fluhrer-Mantin-Shamir (2001)。</p>
+</section>
+
+<nav><button id="pv" aria-label="前へ">◀</button><span id="pg"></span><button id="nx" aria-label="次へ">▶</button></nav>
+
+<script>
+const $=s=>document.querySelector(s),sw=(S,a,b)=>{[S[a],S[b]]=[S[b],S[a]]},hx=v=>v.toString(16).padStart(2,'0');
+/* slides */
+const SL=[...document.querySelectorAll('.s')];let cur=0;
+function show(n,h){cur=Math.max(0,Math.min(SL.length-1,n));SL.forEach((s,k)=>s.classList.toggle('on',k==cur));$('#pg').textContent=(cur+1)+' / '+SL.length;scrollTo(0,0);if(h!==0)try{history.replaceState(null,'','#s'+(cur+1))}catch(e){}}
+$('#pv').onclick=()=>show(cur-1);$('#nx').onclick=()=>show(cur+1);
+addEventListener('keydown',e=>{if(/INPUT|BUTTON/.test(e.target.tagName)&&e.key!='ArrowRight'&&e.key!='ArrowLeft')return;if(/INPUT/.test(e.target.tagName))return;if(e.key=='ArrowRight'||e.key=='PageDown')show(cur+1);if(e.key=='ArrowLeft'||e.key=='PageUp')show(cur-1)});
+let tx=0;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>70&&!/INPUT/.test(e.target.tagName)&&!e.target.closest('.g,.bits'))show(cur+(d<0?1:-1))},{passive:true});
+const fromHash=()=>{const m=/^#s(\d+)$/.exec(location.hash);show(m?m[1]-1:0,0)};addEventListener('hashchange',fromHash);fromHash();
+/* XOR zipper */
+function zip(id,a,b,la,lb,lr,done){const r=$('#'+id),R=a.map((x,k)=>x^b[k]);let sh=new Set,h=-1;
+ const row=(c,l,v,f)=>`<div class="bits ${c}"><span>${l}</span>${v.map(f).join('')}</div>`;
+ const draw=()=>{r.innerHTML=row('',la,a,(x,k)=>`<i class="${k==h?'hl':''}">${x}</i>`)+row('k',lb,b,(x,k)=>`<i class="${k==h?'hl':''}">${x}</i>`)+row('r',lr,R,(x,k)=>sh.has(k)?`<i data-k="${k}" class="${k==h?'hl':''}">${x}</i>`:`<i class="q" data-k="${k}">?</i>`)+
+  `<div class="tt">${[[0,0],[0,1],[1,0],[1,1]].map(([p,q])=>`<b class="${h>=0&&a[h]==p&&b[h]==q?'on':''}">${p} ⊕ ${q} = ${p^q}</b>`).join('')}</div><div class="ctl"><button data-z="p">ジッパーを引く ▶</button><button class="sec" data-z="r">最初から</button></div><p class="big">${sh.size==8?done:'&nbsp;'}</p>`};
+ r.onclick=e=>{const t=e.target,z=t.dataset.z;if(t.dataset.k!=null){h=+t.dataset.k;sh.add(h)}else if(z=='p'){const k=R.findIndex((_,k)=>!sh.has(k));if(k>=0){h=k;sh.add(k)}}else if(z=='r'){sh.clear();h=-1}else return;draw()};draw()}
+const H=[0,1,0,0,1,0,0,0],K=[1,1,1,0,0,0,1,1],C=H.map((x,k)=>x^K[k]);
+zip('z1',H,K,"平文 'H'",'キーストリーム','暗号文','= 10101011 = 0xAB。1⊕1 は 0、0⊕0 も 0。');
+zip('z2',C,K,'暗号文','キーストリーム','復元','= 01001000 = \'H\'。元に戻った。');
+/* key */
+const CS="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+function gen(){try{const b=crypto.getRandomValues(new Uint8Array(16));$('#kg').innerHTML=[...b].map(v=>`<div class="kb"><small>${v}</small><b>${CS[v%CS.length]}</b></div>`).join('')}catch(e){$('#kg').textContent='乱数を作れません'}}
+$('#gen').onclick=gen;gen();
+/* grid + stepper */
+const grid=(S,f)=>'<div class="g">'+S.map((v,k)=>`<div class="${k<(f.v||0)?'v':''} ${k==f.i?'gi':''} ${k==f.j?'gj':''} ${k===f.t?'gt':''}" data-l="${(k==f.i?'i':'')+(k==f.j?'j':'')+(k===f.t?'t':'')}" title="S[${k}]">${v}</div>`).join('')+'</div>';
+function stepper(id,get,ms,extra,jp,jl){const r=$('#'+id);let x=0,tm=0;
+ r.innerHTML='<div class="gh"></div><p class="msg"></p><div class="out"></div><div class="ctl"><button data-a="-1">◀</button><button data-a="1">次へ ▶</button><button data-a="'+jp+'">'+jl+'</button><button class="sec" data-a="e">最後へ</button><button class="sec" data-a="a">自動再生</button><button class="sec" data-a="r">最初から</button></div>';
+ const draw=()=>{const F=get(),f=F[Math.min(x,F.length-1)];r.querySelector('.gh').innerHTML=grid(f.S,f);r.querySelector('.msg').textContent=f.m;r.querySelector('.out').innerHTML=extra?extra(f):''};
+ const stop=()=>{clearInterval(tm);tm=0};
+ r.onclick=e=>{const a=e.target.dataset.a;if(!a)return;const M=get().length-1;
+  if(a=='a'){if(tm)stop();else tm=setInterval(()=>{if(x>=M)stop();else{x++;draw()}},ms)}
+  else{stop();x=a=='r'?0:a=='e'?M:Math.max(0,Math.min(M,x+ +a))}draw()};
+ return()=>{stop();x=0;draw()}}
+/* build frames */
+let KF=[],PF=[],pt=[];
+function build(){
+ const key=[...new TextEncoder().encode($('#key').value||'K')];let S=[...Array(256).keys()],j=0;
+ KF=[{S:[...S],v:0,m:'はじまり。S は 0,1,2,…,255 の連番。'}];
+ for(let i=0;i<256;i++){const kx=i%key.length,kv=key[kx],si=S[i],pj=j;j=(j+si+kv)&255;
+  KF.push({S:[...S],i,j,v:i,kx,m:`i=${i}: j = (${pj} + S[${i}]=${si} + key[${kx}]=${kv}) % 256 = ${j}。次へで S[${i}] と S[${j}] を入れ替え`});sw(S,i,j);KF.push({S:[...S],i,j,v:i+1,kx,m:`S[${i}] と S[${j}] を入れ替えた`})}
+ pt=[...$('#pt').value].map(c=>c.charCodeAt(0)).filter(c=>c>31&&c<127).slice(0,12);
+ let i=0,ks=[],cs=[];j=0;PF=[{S:[...S],ks:[],cs:[],n:-1,m:'S は KSA の結果。i=0, j=0 から。'}];
+ const P=(o,m)=>PF.push({S:[...S],i,j,ks:[...ks],cs:[...cs],n:ks.length,m,...o});
+ pt.forEach(p=>{i=(i+1)&255;P({},`① i = ${i}`);const o=j;j=(j+S[i])&255;P({},`② j = (${o} + S[${i}]=${S[i]}) % 256 = ${j}`);
+  sw(S,i,j);P({},`③ S[${i}] と S[${j}] を入れ替え`);
+  const t=(S[i]+S[j])&255,k=S[t];ks.push(k);cs.push(p^k);
+  P({t,n:ks.length-1},`④⑤ t = (${S[i]}+${S[j]}) % 256 = ${t}。K = S[${t}] = ${k}。'${String.fromCharCode(p)}'(${p}) ⊕ ${k} = ${p^k} (0x${hx(p^k)})`)})}
+const rows=f=>`<div class="row"><span>平文</span>${pt.map((p,k)=>`<i class="${k==f.n?'on':''}">${String.fromCharCode(p)}</i>`).join('')}</div><div class="row"><span>K</span>${pt.map((p,k)=>`<i>${f.ks[k]??'·'}</i>`).join('')}</div><div class="row"><span>暗号(16進)</span>${pt.map((p,k)=>`<i>${f.cs[k]!=null?hx(f.cs[k]):'·'}</i>`).join('')}</div>`;
+const kview=f=>{const k=[...new TextEncoder().encode($('#key').value||'K')];$('#kbytes').innerHTML=k.map((v,n)=>`<div class="kc ${n===f.kx?'on':''}"><small>${n}</small><b>${v}</b><small>${v>31&&v<127?String.fromCharCode(v):'·'}</small></div>`).join('');return''};
+const r1=stepper('ksa',()=>KF,60,kview,32,'+16回'),r2=stepper('prga',()=>PF,700,rows,4,'+1バイト');
+const upd=()=>{build();r1();r2()};$('#key').oninput=upd;$('#pt').oninput=upd;upd();
+/* real */
+function rc4(k,d){const S=[...Array(256).keys()];let j=0,i=0;for(;i<256;i++){j=(j+S[i]+k[i%k.length])&255;sw(S,i,j)}
+ i=j=0;return Uint8Array.from(d,b=>{i=(i+1)&255;j=(j+S[i])&255;sw(S,i,j);return b^S[(S[i]+S[j])&255]})}
+function real(){const e=new TextEncoder(),k=e.encode($('#rk').value||'k'),c=rc4(k,e.encode($('#rp').value));
+ $('#rc').textContent=[...c].map(hx).join(' ');$('#rd').textContent=new TextDecoder().decode(rc4(k,c))}
+$('#rk').oninput=real;$('#rp').oninput=real;real();
+</script></body></html>
