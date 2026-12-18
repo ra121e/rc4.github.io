@@ -51,7 +51,7 @@ nav span{min-width:70px;text-align:center;color:var(--mut)}
 
 <section class="s on">
 <h1>RC4</h1>
-<p class="big">鍵から「乱数の流れ」を作り、1バイトずつ混ぜて隠す暗号。</p>
+<p class="big">鍵から疑似乱数を作り、1バイトずつ混ぜる暗号。</p>
 <p class="mut">1987年 Ron Rivest が設計。数行で書けて仕組みが分かりやすい。(←→キー / スワイプで移動)</p>
 </section>
 
@@ -64,14 +64,14 @@ nav span{min-width:70px;text-align:center;color:var(--mut)}
 </div></section>
 
 <section class="s">
-<h2>ジッパーのように XOR で暗号化</h2>
-<p class="mut">平文 'H' (0x48) とキーストリーム (0xE3)。<b>暗号文の ? をクリック</b>、または「ジッパーを引く」。</p>
+<h2>XOR で暗号化</h2>
+<p class="mut">平文 'H' ビットパタン 01001000 とキーストリーム 11100011でXOR してみると</p>
 <div id="z1"></div>
 </section>
 
 <section class="s">
 <h2>同じキーストリームでもう一度 XOR</h2>
-<p class="mut">暗号文 0xAB に、同じ 0xE3 を XOR。<b>? をクリック</b>すると元に戻る。</p>
+<p class="mut">暗号文に、同じキーストリーム 11100011 を XOR。</p>
 <div id="z2"></div>
 </section>
 
@@ -154,7 +154,7 @@ const fromHash=()=>{const m=/^#s(\d+)$/.exec(location.hash);show(m?m[1]-1:0,0)};
 function zip(id,a,b,la,lb,lr,done){const r=$('#'+id),R=a.map((x,k)=>x^b[k]);let sh=new Set,h=-1;
  const row=(c,l,v,f)=>`<div class="bits ${c}"><span>${l}</span>${v.map(f).join('')}</div>`;
  const draw=()=>{r.innerHTML=row('',la,a,(x,k)=>`<i class="${k==h?'hl':''}">${x}</i>`)+row('k',lb,b,(x,k)=>`<i class="${k==h?'hl':''}">${x}</i>`)+row('r',lr,R,(x,k)=>sh.has(k)?`<i data-k="${k}" class="${k==h?'hl':''}">${x}</i>`:`<i class="q" data-k="${k}">?</i>`)+
-  `<div class="tt">${[[0,0],[0,1],[1,0],[1,1]].map(([p,q])=>`<b class="${h>=0&&a[h]==p&&b[h]==q?'on':''}">${p} ⊕ ${q} = ${p^q}</b>`).join('')}</div><div class="ctl"><button data-z="p">ジッパーを引く ▶</button><button class="sec" data-z="r">最初から</button></div><p class="big">${sh.size==8?done:'&nbsp;'}</p>`};
+  `<div class="tt">${[[0,0],[0,1],[1,0],[1,1]].map(([p,q])=>`<b class="${h>=0&&a[h]==p&&b[h]==q?'on':''}">${p} ⊕ ${q} = ${p^q}</b>`).join('')}</div><div class="ctl"><button data-z="p">XOR ▶</button><button class="sec" data-z="r">最初から</button></div><p class="big">${sh.size==8?done:'&nbsp;'}</p>`};
  r.onclick=e=>{const t=e.target,z=t.dataset.z;if(t.dataset.k!=null){h=+t.dataset.k;sh.add(h)}else if(z=='p'){const k=R.findIndex((_,k)=>!sh.has(k));if(k>=0){h=k;sh.add(k)}}else if(z=='r'){sh.clear();h=-1}else return;draw()};draw()}
 const H=[0,1,0,0,1,0,0,0],K=[1,1,1,0,0,0,1,1],C=H.map((x,k)=>x^K[k]);
 zip('z1',H,K,"平文 'H'",'キーストリーム','暗号文','= 10101011 = 0xAB。1⊕1 は 0、0⊕0 も 0。');
